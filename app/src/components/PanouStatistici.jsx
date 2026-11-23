@@ -1,63 +1,68 @@
 import { useEffect, useState } from 'react'
+import { getStatistici } from '../api/statistici.js'
 
 export default function PanouStatistici() {
-  const [destinatii, setDestinatii] = useState([])
+  const [statistici, setStatistici] = useState(null)
   const [incarcare, setIncarcare] = useState(true)
   const [eroare, setEroare] = useState(null)
   const [prag, setPrag] = useState('3')
+  const [tara, setTara] = useState('')
 
   useEffect(() => {
     async function incarca() {
       try {
-        const response = await fetch('http://localhost:3001/destinatii')
-        if (!response.ok) {
-          throw new Error(`Serverul a răspuns cu ${response.status}`)
-        }
-        const date = await response.json()
-        setDestinatii(date)
-        setIncarcare(false)
+        setIncarcare(true)
+        const date = await getStatistici(prag, tara)
+        setStatistici(date)
+        setEroare(null)
       } catch (err) {
         setEroare(err.message)
+      } finally {
+        setIncarcare(false)
       }
     }
     incarca()
-  }, [])
-
-  if (incarcare) {
-    return <p className="stare">Se încarcă statisticile...</p>
-  }
-
-  if (eroare) {
-    return <p className="stare eroare">Statistici indisponibile: {eroare}</p>
-  }
-
-  const filtrate = destinatii.filter((d) => d.zile > Number(prag))
-  const totalzile = destinatii.reduce((suma, d) => suma + d.zile, 0)
-  const medie = filtrate.length === 0 ? 0 : totalzile / filtrate.length
+  }, [prag, tara])
 
   return (
     <section className="panou">
       <h2>Statistici</h2>
-      <label>
-        Cel puțin{' '}
-        <input
-          type="number"
-          value={prag}
-          onChange={setPrag}
-        />{' '}
-        zile
-      </label>
+      <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', marginBottom: '0.5rem' }}>
+        <label>
+          Cel puțin{' '}
+          <input
+            type="number"
+            min="1"
+            value={prag}
+            onChange={(e) => setPrag(e.target.value)}
+            style={{ width: '60px' }}
+          />{' '}
+          zile
+        </label>
+        <label>
+          Țara{' '}
+          <input
+            type="text"
+            placeholder="toate"
+            value={tara}
+            onChange={(e) => setTara(e.target.value)}
+            style={{ width: '100px' }}
+          />
+        </label>
+      </div>
 
-      {filtrate.length && (
-        <p className="gol">Nicio destinație cu cel puțin {prag} zile.</p>
-      )}
-
-      {filtrate.length > 0 && (
-        <ul>
-          <li>Destinații: {filtrate.length}</li>
-          <li>Total zile: {totalzile}</li>
-          <li>Media: {medie.toFixed(1)} zile</li>
-        </ul>
+      {incarcare && <p className="stare">Se încarcă statisticile...</p>}
+      {eroare && !incarcare && <p className="stare eroare">Statistici indisponibile: {eroare}</p>}
+      {!incarcare && !eroare && statistici && (
+        statistici.destinatii === 0 ? (
+          <p className="gol">Nicio destinație cu cel puțin {prag} zile.</p>
+        ) : (
+          <ul>
+            <li>Destinații: {statistici.destinatii}</li>
+            <li>Total zile: {statistici.zile}</li>
+            <li>Media: {statistici.medie} zile</li>
+          </ul>
+        )
       )}
     </section>
   )
