@@ -4,6 +4,8 @@ import { pool } from './db.js'
 import { jurnal } from './jurnal.js'
 import statisticiRouter from './rute/statistici.js'
 import jurnalRouter from './rute/jurnal.js'
+import auth from './rute/auth.js'
+import { cereToken } from './autentificare.js'
 
 const app = express()
 const PORT = process.env.PORT || 3000
@@ -44,7 +46,7 @@ app.get('/api/destinatii', async (req, res) => {
 })
 
 // Exercitiul 2: Adaugare destinatie cu validare pe server
-app.post('/api/destinatii', async (req, res) => {
+app.post('/api/destinatii', cereToken, async (req, res) => {
   const { oras, tara, zile } = req.body ?? {}
 
   if (
@@ -70,7 +72,7 @@ app.post('/api/destinatii', async (req, res) => {
 })
 
 // Exercitiul 3a: Modificare vizitat cu verificare affectedRows
-app.patch('/api/destinatii/:id', async (req, res) => {
+app.patch('/api/destinatii/:id', cereToken, async (req, res) => {
   const id = Number(req.params.id)
   const { vizitat } = req.body ?? {}
 
@@ -92,8 +94,8 @@ app.patch('/api/destinatii/:id', async (req, res) => {
   res.json({ ...d, id: String(d.id), vizitat: Boolean(d.vizitat) })
 })
 
-// Stergere destinatie (pentru functionalitatea completa a interfetei)
-app.delete('/api/destinatii/:id', async (req, res) => {
+// Stergere destinatie protejata cu token
+app.delete('/api/destinatii/:id', cereToken, async (req, res) => {
   const id = Number(req.params.id)
   const [rezultat] = await pool.query('DELETE FROM destinatii WHERE id = ?', [id])
 
@@ -101,8 +103,11 @@ app.delete('/api/destinatii/:id', async (req, res) => {
     return res.status(404).json({ eroare: 'Destinația nu există.' })
   }
 
-  res.json({ mesaj: 'Destinația a fost ștearsă.' })
+  res.status(204).end()
 })
+
+// Rute de autentificare (Lab 6)
+app.use('/api/auth', auth)
 
 // Exercitiul 3c: Panou de statistici
 app.use('/api/statistici', statisticiRouter)
